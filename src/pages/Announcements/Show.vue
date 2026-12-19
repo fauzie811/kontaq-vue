@@ -4,7 +4,7 @@
 
     <div class="max-w-3xl overflow-hidden bg-card border border-border rounded-lg">
       <div class="px-4 py-5 sm:p-6">
-        <div class="prose max-w-none" v-html="announcement ? announcement.content : ''"></div>
+        <div class="prose prose-sm sm:prose-base max-w-none" v-html="announcement ? announcement.content : ''"></div>
       </div>
     </div>
   </div>
