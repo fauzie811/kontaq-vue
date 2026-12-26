@@ -8,7 +8,7 @@
       <template #default>
         <div class="flex items-center gap-2">
           <!-- Active Status & Live Anggota Indicator -->
-          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/80 border border-border text-xs text-secondary-foreground font-medium">
+          <div v-if="showsOnlineStatus" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/80 border border-border text-xs text-secondary-foreground font-medium">
             <OnlineStatus />
           </div>
 
@@ -567,6 +567,7 @@
 
 <script setup>
 import { ref, computed, nextTick, onMounted } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import { marked } from 'marked';
 import { toast } from 'vue-sonner';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
@@ -636,6 +637,9 @@ const renderMarkdown = (content) => {
     }
   );
 };
+
+// Tailwind's `sm` breakpoint. Phones don't render the badge, so they don't poll for it.
+const showsOnlineStatus = useMediaQuery('(min-width: 640px)');
 
 const page = ref(1);
 const forumPosts = ref({ data: [] });

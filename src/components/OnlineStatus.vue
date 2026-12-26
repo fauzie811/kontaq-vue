@@ -15,16 +15,21 @@
 
 <script setup>
 import { ref } from 'vue';
+import { useIntervalFn } from '@vueuse/core';
 import { getOnlineStatus } from '@/api';
 import TextPlaceholder from './placeholders/TextPlaceholder.vue';
 
 const onlineUsers = ref(null);
 
 const loadData = async () => {
-  const data = await getOnlineStatus();
-  onlineUsers.value = data.data;
-}
-loadData();
+  try {
+    const data = await getOnlineStatus();
+    onlineUsers.value = data.data;
+  } catch {
+    // Keep the last known count; the next refresh tries again.
+  }
+};
 
-setInterval(() => loadData(), 15000);
+// Stops by itself when the component unmounts.
+useIntervalFn(loadData, 60000, { immediateCallback: true });
 </script>

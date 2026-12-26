@@ -19,6 +19,10 @@ The cohort a member belongs to. Its start date determines when each quiz and eva
 An admin-approved exception that lets one member work on one quiz or evaluation after its scheduled window has closed, until a set deadline. It presupposes a schedule, so only a member of a Group can request one. Once granted, the member starts over with the full duration, and any attempt they had opened but not submitted is discarded.
 _Avoid_: Izin Terlambat; using it for materials or attendance
 
+**Online**:
+Said of any user, member or admin, who did something in Kontaq within the last 5 minutes, whether in the member app or the admin panel. Background refreshes the app makes by itself are not activity.
+_Avoid_: using it to mean "logged in" or "has the app open"
+
 ## Relationships
 
 - **Tadabbur** is delivered as a sequence of **Materials**
