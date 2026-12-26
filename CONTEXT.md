@@ -16,7 +16,7 @@ _Avoid_: Tadabbur page, lesson
 The cohort a member belongs to. Its start date determines when each quiz and evaluation is open; a member without a Group has no schedule and cannot work on either.
 
 **Late Permission** (Izin Telat):
-An admin-approved exception that lets one member work on one quiz or evaluation after its scheduled window has closed, until a set deadline. It presupposes a schedule, so only a member of a Group can request one.
+An admin-approved exception that lets one member work on one quiz or evaluation after its scheduled window has closed, until a set deadline. It presupposes a schedule, so only a member of a Group can request one. Once granted, the member starts over with the full duration, and any attempt they had opened but not submitted is discarded.
 _Avoid_: Izin Terlambat; using it for materials or attendance
 
 ## Relationships
