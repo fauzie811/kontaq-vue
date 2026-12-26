@@ -121,6 +121,8 @@
         </p>
       </div>
 
+      <AutosaveStatus :status="autosaveStatus" />
+
       <div class="grid gap-6 md:grid-cols-4">
         <!-- Questions List -->
         <div class="md:col-span-3">
@@ -129,7 +131,8 @@
             :key="question.id"
             :question="question"
             :index="index"
-            v-model="selected[question.id]"
+            :model-value="selected[question.id]"
+            @update:model-value="answer(question.id, $event)"
           />
         </div>
 
@@ -180,9 +183,11 @@
         </div>
       </div>
 
+      <TimedOutNotice v-if="userEvaluation.timed_out" :item="currentItem" @request="requestDialogOpen = true" />
+
       <!-- Question Review Cards -->
       <div class="space-y-5">
-        <h4 class="text-lg font-bold text-foreground">Pembahasan & Jawaban</h4>
+        <h4 class="text-lg font-bold text-foreground">{{ userEvaluation.timed_out ? 'Jawaban Anda' : 'Pembahasan & Jawaban' }}</h4>
 
         <div
           v-for="(question, index) in evaluation.questions"
@@ -286,14 +291,18 @@ import {
   Send,
 } from 'lucide-vue-next';
 import parseISO from 'date-fns/parseISO';
+import { toast } from 'vue-sonner';
 import { useElementVisibility, useMediaQuery } from '@vueuse/core';
 
 import { swAlert, swConfirm, shortDateTime } from '@/utils';
 import { FEATURES } from '@/constants/features';
-import { getMyEvaluation, listAllMyEvaluations, updateMyEvaluation } from '@/api';
+import { getMyEvaluation, listAllMyEvaluations, saveMyEvaluationAnswers, updateMyEvaluation } from '@/api';
+import { useAutosave } from '@/lib/useAutosave';
+import AutosaveStatus from '@/components/AutosaveStatus.vue';
 import Countdown from '@/components/Countdown.vue';
 import LatePermissionDialog from '@/components/LatePermissionDialog.vue';
 import QuestionCard from '@/components/QuestionCard.vue';
+import TimedOutNotice from '@/components/TimedOutNotice.vue';
 
 const EvaluationIcon = FEATURES.evaluations.icon;
 
@@ -316,6 +325,9 @@ const evaluationList = ref([]);
 const currentEvaluationId = ref(null);
 const blockedMessage = ref(null);
 const requestDialogOpen = ref(false);
+const clockOffset = ref(0);
+
+const { status: autosaveStatus, ...autosave } = useAutosave(showEnded);
 
 // The bare /evaluations route shares this page: it opens the evaluation the backend picks as current, else the newest.
 const evaluationId = computed(() => {
@@ -350,7 +362,8 @@ const lockIcon = computed(() => {
   return Lock;
 });
 
-const startedAt = computed(() => userEvaluation.value && parseISO(userEvaluation.value.created_at));
+// Shifted to this device's clock, which may be off while the backend enforces the deadline by its own.
+const startedAt = computed(() => userEvaluation.value && new Date(parseISO(userEvaluation.value.created_at).getTime() + clockOffset.value));
 
 const totalQuestions = computed(() => evaluation.value?.questions?.length || 0);
 
@@ -360,6 +373,7 @@ const answeredCount = computed(() => {
 });
 
 async function loadData(refreshList = false) {
+  autosave.leave();
   isLoading.value = true;
   blockedMessage.value = null;
   evaluation.value = null;
@@ -384,6 +398,9 @@ async function loadData(refreshList = false) {
       return;
     }
 
+    clockOffset.value = data.data.server_time ? Date.now() - parseISO(data.data.server_time).getTime() : 0;
+    // Before the attempt itself: showing one whose time is up submits right away.
+    selected.value = { ...data.data.user_evaluation.answers };
     evaluation.value = data.data.evaluation;
     userEvaluation.value = data.data.user_evaluation;
   } catch (error) {
@@ -412,6 +429,23 @@ async function goToEvaluation(position) {
   router.push({ name: 'evaluations.show', params: { id: target.id } });
 }
 
+function answer(questionId, value) {
+  selected.value[questionId] = value;
+  saveLater();
+}
+
+function saveLater() {
+  const id = evaluationId.value;
+  const answers = { ...selected.value };
+  autosave.queue(() => saveMyEvaluationAnswers(id, answers));
+}
+
+// The attempt ended without us, usually because time ran out: show what became of it.
+function showEnded(message) {
+  toast.error(message || 'Pengerjaan evaluasi ini sudah berakhir.');
+  loadData(true);
+}
+
 async function confirmSubmit() {
   if (isSubmitting.value) return;
 
@@ -436,20 +470,23 @@ async function confirmSubmit() {
 async function submitAnswers() {
   if (isSubmitting.value) return;
   isSubmitting.value = true;
+  autosave.stop();
 
   try {
     const data = await updateMyEvaluation(evaluationId.value, selected.value);
 
     if (!data.success) {
-      blockedMessage.value = data.message || 'Evaluasi ini tidak dapat dikumpulkan.';
+      showEnded(data.message);
       return;
     }
 
+    autosave.stop(); // An answer changed meanwhile came too late.
     // The response already holds the scored attempt: switch to review mode without refetching.
     evaluation.value = data.data.evaluation;
     userEvaluation.value = data.data.user_evaluation;
     if (currentItem.value) currentItem.value.finished_at = userEvaluation.value.finished_at;
   } catch (error) {
+    saveLater();
     await swAlert({
       icon: 'warning',
       title: 'Gagal Mengirim',

@@ -286,6 +286,16 @@ export const getMyQuiz = async (id) => {
   }
 };
 
+/** Saves the answers so far; updateMyQuiz submits them. */
+export const saveMyQuizAnswers = async (id, answers) => {
+  try {
+    const { data } = await axios.put(`me/quizzes/${id}/answers`, { answers });
+    return data;
+  } catch (e) {
+    throw e;
+  }
+};
+
 export const updateMyQuiz = async (id, answers) => {
   try {
     const { data } = await axios.put(`me/quizzes/${id}`, { answers });
@@ -311,6 +321,16 @@ export const listAllMyEvaluations = () => listAllPages(listMyEvaluations);
 export const getMyEvaluation = async (id) => {
   try {
     const { data } = await axios.get(`me/evaluations/${id}`);
+    return data;
+  } catch (e) {
+    throw e;
+  }
+};
+
+/** Saves the answers so far; updateMyEvaluation submits them. */
+export const saveMyEvaluationAnswers = async (id, answers) => {
+  try {
+    const { data } = await axios.put(`me/evaluations/${id}/answers`, { answers });
     return data;
   } catch (e) {
     throw e;

@@ -16,6 +16,7 @@ vi.mock('vue-router', () => ({
 vi.mock('@/api', () => ({
   getMyEvaluation: vi.fn(),
   updateMyEvaluation: vi.fn(),
+  saveMyEvaluationAnswers: vi.fn(),
   listAllMyEvaluations: vi.fn(),
 }));
 
@@ -23,6 +24,8 @@ vi.mock('@/utils', async (importOriginal) => ({
   ...(await importOriginal()),
   swAlert: vi.fn(),
 }));
+
+vi.mock('vue-sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 describe('Evaluations/Show.vue Review Mode', () => {
   beforeEach(() => {
@@ -324,5 +327,123 @@ describe('Evaluations/Show.vue on the bare /evaluations route', () => {
     expect(replace).not.toHaveBeenCalled();
     expect(api.getMyEvaluation).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain('Belum Ada Evaluasi');
+  });
+});
+
+describe('Evaluations/Show.vue attempt', () => {
+  let wrapper;
+
+  const attempt = (overrides = {}, extra = {}) => ({
+    success: true,
+    data: {
+      evaluation: {
+        id: 1,
+        title: 'Soal',
+        duration: 60,
+        questions: [
+          { id: 101, type: 'multiple', content: 'Soal 1', details: { option_a: 'Satu', option_b: 'Dua' } },
+          { id: 102, type: 'multiple', content: 'Soal 2', details: { option_a: 'Tiga', option_b: 'Empat' } },
+        ],
+      },
+      user_evaluation: { id: 1, created_at: '2026-11-01T10:00:00Z', finished_at: null, timed_out: false, score: 0, answers: [], ...overrides },
+      ...extra,
+    },
+  });
+
+  async function open(response, row = {}) {
+    api.listAllMyEvaluations.mockResolvedValue({ items: [{ id: 1, title: 'Soal', is_open: true, ...row }] });
+    api.getMyEvaluation.mockResolvedValue(response);
+    wrapper = mount(Show, {
+      // Teleport: its target lives in the layout, and unmounting fails without it.
+      global: { stubs: { routerLink: true, LatePermissionDialog: true, Countdown: true, QuestionCard: true, teleport: true } },
+    });
+    await flushPromises();
+  }
+
+  const card = (index) => wrapper.findAllComponents({ name: 'QuestionCard' })[index];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-01T10:05:00Z'));
+    api.saveMyEvaluationAnswers.mockResolvedValue({ success: true });
+  });
+
+  afterEach(() => {
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it('restores the saved answers', async () => {
+    await open(attempt({ answers: { 101: 'b' } }));
+
+    expect(card(0).props('modelValue')).toBe('b');
+    expect(card(1).props('modelValue')).toBe('');
+    expect(api.saveMyEvaluationAnswers).not.toHaveBeenCalled();
+  });
+
+  it('saves every answer so far after a change', async () => {
+    await open(attempt({ answers: { 101: 'b' } }));
+
+    await card(1).vm.$emit('update:modelValue', 'a');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(api.saveMyEvaluationAnswers).toHaveBeenCalledExactlyOnceWith('1', { 101: 'b', 102: 'a' });
+    expect(wrapper.text()).toContain('Jawaban tersimpan');
+  });
+
+  it('warns while answers cannot be saved', async () => {
+    await open(attempt());
+    api.saveMyEvaluationAnswers.mockRejectedValueOnce('Koneksi gagal.');
+
+    await card(0).vm.$emit('update:modelValue', 'a');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(wrapper.find('[role="alert"]').text()).toContain('belum tersimpan');
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('counts down by the clock of the server, not of the device', async () => {
+    await open(attempt({}, { server_time: '2026-11-01T10:15:00Z' }));
+
+    // 15 minutes in by the server's clock, so 15 minutes ago by the device's.
+    expect(wrapper.findComponent({ name: 'Countdown' }).props('startTime')).toEqual(new Date('2026-11-01T09:50:00Z'));
+  });
+
+  it('shows how the attempt ended when a submission comes too late', async () => {
+    await open(attempt());
+    api.updateMyEvaluation.mockResolvedValue({ success: false, message: 'Sudah berakhir.' });
+    api.getMyEvaluation.mockResolvedValue(attempt({ finished_at: '2026-11-01T11:00:00Z', timed_out: true, score: 50, answers: { 101: 'a' } }));
+
+    wrapper.findComponent({ name: 'Countdown' }).vm.$emit('finished');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Waktu Habis');
+    expect(wrapper.text()).toContain('kunci jawaban tidak ditampilkan');
+    expect(wrapper.text()).toContain('50');
+  });
+
+  it('offers a late permission for a timed-out attempt, but not for a submitted one', async () => {
+    const ended = { finished_at: '2026-11-01T11:00:00Z', answers: {} };
+    await open(attempt({ ...ended, timed_out: true }), { finished_at: ended.finished_at, can_request_late_permission: true });
+    expect(wrapper.text()).toContain('Ajukan Izin Telat');
+    wrapper.unmount();
+
+    await open(attempt(ended), { finished_at: ended.finished_at, can_request_late_permission: false });
+    expect(wrapper.text()).not.toContain('Ajukan Izin Telat');
+    expect(wrapper.text()).toContain('Pembahasan & Jawaban');
+  });
+
+  it('does not save again after submitting', async () => {
+    await open(attempt());
+    api.updateMyEvaluation.mockResolvedValue(attempt({ finished_at: '2026-11-01T10:06:00Z', score: 100, answers: { 101: 'a' } }));
+
+    await card(0).vm.$emit('update:modelValue', 'a');
+    wrapper.findComponent({ name: 'Countdown' }).vm.$emit('finished');
+    await vi.advanceTimersByTimeAsync(10000);
+
+    expect(api.updateMyEvaluation).toHaveBeenCalledExactlyOnceWith('1', { 101: 'a' });
+    expect(api.saveMyEvaluationAnswers).not.toHaveBeenCalled();
   });
 });
