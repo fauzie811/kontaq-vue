@@ -41,4 +41,20 @@ describe('Main.vue - User Menu Dropdown', () => {
     expect(websiteLink.attributes('rel')).toContain('noopener');
     expect(websiteLink.text()).toContain('Website Resmi');
   });
+
+  it('links to the late permission history from the user dropdown', async () => {
+    const wrapper = mount(Main, {
+      global: {
+        stubs: {
+          RouterLink: { props: ['to'], template: '<a :data-route="to?.name"><slot /></a>' },
+          NotificationDrawer: true,
+          SearchModal: true,
+        },
+      },
+    });
+
+    await wrapper.find('button[title="Menu Pengguna"]').trigger('click');
+
+    expect(wrapper.find('a[data-route="late-permissions"]').text()).toBe('Izin Telat');
+  });
 });

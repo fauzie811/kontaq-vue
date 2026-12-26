@@ -239,8 +239,8 @@ const defaultFaqs = [
   },
   {
     id: 7,
-    question: 'Bagaimana jika saya terlambat menyimak materi atau mengisi presensi?',
-    answer: 'Jika berhalangan atau terlambat karena udzur syar\'i/alasan tertentu, Anda dapat mengajukan permohonan melalui menu Izin Terlambat. Permohonan Anda akan ditinjau oleh Musyrif/Admin.',
+    question: 'Bagaimana jika saya terlambat mengerjakan kuis atau evaluasi?',
+    answer: 'Buka kuis atau evaluasi yang waktunya sudah habis, lalu tekan Ajukan Izin Telat dan tuliskan alasannya. Admin akan meninjau pengajuan Anda. Riwayatnya dapat dilihat di menu profil, bagian Izin Telat.',
     category: 'Perizinan & Kelulusan',
     order: 7,
   },

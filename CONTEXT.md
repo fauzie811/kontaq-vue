@@ -12,10 +12,19 @@ _Avoid_: using "Tadabbur" to mean a single day's reading
 One daily reading unit within Tadabbur: a reflection text tied to a page of Quran verses (its Related Verses).
 _Avoid_: Tadabbur page, lesson
 
+**Group** (Kelompok):
+The cohort a member belongs to. Its start date determines when each quiz and evaluation is open; a member without a Group has no schedule and cannot work on either.
+
+**Late Permission** (Izin Telat):
+An admin-approved exception that lets one member work on one quiz or evaluation after its scheduled window has closed, until a set deadline. It presupposes a schedule, so only a member of a Group can request one.
+_Avoid_: Izin Terlambat; using it for materials or attendance
+
 ## Relationships
 
 - **Tadabbur** is delivered as a sequence of **Materials**
 - A **Material** has one or more related Quran verses
+- A member belongs to at most one **Group**
+- A **Late Permission** belongs to one member and covers exactly one quiz or evaluation
 
 ## Flagged ambiguities
 

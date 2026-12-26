@@ -131,6 +131,15 @@
                 </router-link>
 
                 <router-link
+                  :to="{ name: 'late-permissions' }"
+                  @click="isUserMenuOpen = false"
+                  class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-secondary hover:text-primary transition"
+                >
+                  <LatePermissionsIcon class="w-4 h-4 text-primary" />
+                  Izin Telat
+                </router-link>
+
+                <router-link
                   :to="{ name: 'announcements' }"
                   @click="isUserMenuOpen = false"
                   class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-medium text-foreground hover:bg-secondary hover:text-primary transition"
@@ -412,6 +421,7 @@ onUnmounted(() => {
 // Feature icons rendered directly in the template (user menu).
 const ForumIcon = FEATURES.forum.icon;
 const CertificatesIcon = FEATURES.certificates.icon;
+const LatePermissionsIcon = FEATURES['late-permissions'].icon;
 const HelpIcon = FEATURES.help.icon;
 
 // Pages with their own navigation hide the tab menu and mobile bottom nav.

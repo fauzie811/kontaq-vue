@@ -253,6 +253,18 @@ describe('Evaluations/Show.vue Locked Evaluation', () => {
     expect(wrapper.text()).not.toContain('Ajukan Izin Telat');
   });
 
+  it('tells a student without a group to contact the admin instead of claiming time ran out', async () => {
+    const wrapper = await mountLocked(
+      item({ opens_at: null, closes_at: null, can_request_late_permission: false }),
+    );
+
+    expect(api.getMyEvaluation).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('Belum Punya Kelompok');
+    expect(wrapper.text()).toContain('Hubungi admin');
+    expect(wrapper.text()).not.toContain('Waktu Habis');
+    expect(wrapper.text()).not.toContain('Ajukan Izin Telat');
+  });
+
   it('reports a request that is still being reviewed', async () => {
     const wrapper = await mountLocked(
       item({ can_request_late_permission: false, late_permission_status: 'pending' }),

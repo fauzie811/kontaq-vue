@@ -69,6 +69,9 @@
         <h3 class="text-base font-bold text-foreground">{{ lockTitle }}</h3>
 
         <p v-if="blockedMessage" class="text-sm text-muted-foreground">{{ blockedMessage }}</p>
+        <p v-if="hasNoGroup" class="text-sm text-muted-foreground">
+          Anda belum tergabung dalam kelompok. Hubungi admin untuk didaftarkan.
+        </p>
 
         <p v-if="lockState === 'closed' && currentItem.opens_at" class="text-sm text-muted-foreground flex items-center gap-1.5">
           <CalendarClock class="w-4 h-4 shrink-0" />
@@ -343,7 +346,11 @@ const lockState = computed(() => {
 
 const notYetOpen = computed(() => currentItem.value?.opens_at && new Date(currentItem.value.opens_at) > new Date());
 
+// The backend only locks an item that has no schedule when the student has no group.
+const hasNoGroup = computed(() => lockState.value === 'closed' && !currentItem.value.opens_at);
+
 const lockTitle = computed(() => {
+  if (hasNoGroup.value) return 'Belum Punya Kelompok';
   if (lockState.value === 'material') return 'Materi Belum Dibaca';
   if (lockState.value === 'closed') return notYetOpen.value ? 'Belum Dibuka' : 'Waktu Habis';
   return 'Kuis Tidak Dapat Dikerjakan';
@@ -351,7 +358,7 @@ const lockTitle = computed(() => {
 
 const lockIcon = computed(() => {
   if (lockState.value === 'material') return BookOpen;
-  if (lockState.value === 'closed' && !notYetOpen.value) return ClockAlert;
+  if (lockState.value === 'closed' && !hasNoGroup.value && !notYetOpen.value) return ClockAlert;
   return Lock;
 });
 
