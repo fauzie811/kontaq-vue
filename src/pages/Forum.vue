@@ -569,6 +569,7 @@
 import { ref, computed, nextTick, onMounted } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 import { toast } from 'vue-sonner';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import idLocale from 'date-fns/locale/id';
@@ -622,20 +623,33 @@ const decodeHTMLEntities = (str) => {
     .replace(/&nbsp;/g, ' ');
 };
 
+// Only what Markdown itself produces. No class, style or id, so a post cannot restyle or cover the app.
+const POST_HTML = {
+  ALLOWED_TAGS: [
+    'p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'del', 'a', 'img', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'span',
+  ],
+  ALLOWED_ATTR: ['href', 'title', 'src', 'alt', 'align', 'start', 'data-mention'],
+  ALLOW_DATA_ATTR: false,
+  ALLOW_ARIA_ATTR: false,
+};
+
 const renderMarkdown = (content) => {
   if (!content) return '';
   const decoded = decodeHTMLEntities(content);
   const rawHtml = marked.parse(decoded);
 
-  // Style @mentions with serene emerald badge
-  return rawHtml.replace(
+  const withMentions = rawHtml.replace(
     /(^|\s)@([a-zA-Z0-9_\-\.\s]+?)(?=[\s\.,!?:;<\n]|$)/g,
     (match, space, name) => {
       const cleanName = name.trim();
       if (cleanName.includes('@') || cleanName.length > 25) return match;
-      return `${space}<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/20">@${cleanName}</span>`;
+      return `${space}<span data-mention>@${cleanName}</span>`;
     }
   );
+
+  // Posts are written by members, so this must stay the last step before v-html.
+  return DOMPurify.sanitize(withMentions, POST_HTML);
 };
 
 // Tailwind's `sm` breakpoint. Phones don't render the badge, so they don't poll for it.
@@ -665,8 +679,7 @@ const getAvatarUrl = (user) => {
 
 const isCurrentUser = (user) => {
   if (!user || !authStore.user) return false;
-  if (user.id && authStore.user.id) return user.id === authStore.user.id;
-  return user.email === authStore.user.email || user.name === authStore.user.name;
+  return user.id === authStore.user.id;
 };
 
 const totalPostsCount = computed(() => {
@@ -992,6 +1005,22 @@ onMounted(() => {
 
 .forum-content :deep(em) {
   font-style: italic;
+}
+
+.forum-content :deep([data-mention]) {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #047857;
+  background-color: rgb(16 185 129 / 0.15);
+  box-shadow: 0 0 0 1px rgb(16 185 129 / 0.2);
+}
+
+.dark .forum-content :deep([data-mention]) {
+  color: #6ee7b7;
 }
 
 .forum-content :deep(hr) {
