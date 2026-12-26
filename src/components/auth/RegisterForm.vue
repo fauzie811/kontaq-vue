@@ -2,7 +2,6 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
 import {
   LoaderCircle,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { register } from '@/api';
+import { requiredText, toFormSchema } from '@/lib/formSchema';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -30,23 +30,21 @@ const isLoading = ref(false);
 const showPassword = ref(false);
 const showPasswordConfirmation = ref(false);
 
-const formSchema = toTypedSchema(
+const formSchema = toFormSchema(
   z.object({
-    name: z.string().min(1, { message: 'Nama lengkap harus diisi' }),
-    nickname: z.string().min(1, { message: 'Nama panggilan harus diisi' }),
-    gender: z.enum(['m', 'f'], {
-      required_error: 'Pilih jenis kelamin',
-    }),
-    age: z.number({ invalid_type_error: 'Usia harus angka' }).min(10, { message: 'Usia minimal 10 tahun' }),
-    address: z.string().min(1, { message: 'Alamat harus diisi' }),
-    occupation: z.string().min(1, { message: 'Pekerjaan harus diisi' }),
-    phone: z.string().min(1, { message: 'Nomor HP harus diisi' }),
-    email: z.string().email({ message: 'Email tidak valid' }),
-    motivation: z.string().min(1, { message: 'Motivasi harus diisi' }),
-    password: z.string().min(6, { message: 'Password minimal 6 karakter' }),
-    password_confirmation: z.string(),
+    name: requiredText('Nama lengkap harus diisi'),
+    nickname: requiredText('Nama panggilan harus diisi'),
+    gender: z.enum(['m', 'f'], 'Pilih jenis kelamin'),
+    age: z.number('Usia harus angka').min(10, 'Usia minimal 10 tahun'),
+    address: requiredText('Alamat harus diisi'),
+    occupation: requiredText('Pekerjaan harus diisi'),
+    phone: requiredText('Nomor HP harus diisi'),
+    email: z.email('Email tidak valid'),
+    motivation: requiredText('Motivasi harus diisi'),
+    password: z.string('Password minimal 6 karakter').min(6, 'Password minimal 6 karakter'),
+    password_confirmation: z.string('Ulangi password'),
   }).refine((data) => data.password === data.password_confirmation, {
-    message: 'Password tidak cocok',
+    error: 'Password tidak cocok',
     path: ['password_confirmation'],
   })
 );

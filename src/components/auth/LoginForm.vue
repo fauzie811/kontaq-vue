@@ -2,11 +2,11 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
 import { LoaderCircle, Eye, EyeOff } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { login } from '@/api';
+import { requiredText, toFormSchema } from '@/lib/formSchema';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -22,10 +22,10 @@ const router = useRouter();
 const isLoading = ref(false);
 const showPassword = ref(false);
 
-const formSchema = toTypedSchema(
+const formSchema = toFormSchema(
   z.object({
-    username: z.string().min(1, { message: 'ID KontaQ harus diisi' }),
-    password: z.string().min(1, { message: 'Password harus diisi' }),
+    username: requiredText('ID KontaQ harus diisi'),
+    password: requiredText('Password harus diisi'),
   })
 );
 

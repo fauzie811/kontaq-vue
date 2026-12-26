@@ -2,11 +2,11 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
 import { LoaderCircle } from 'lucide-vue-next';
 import { toast } from 'vue-sonner'
 import { getUser, getProfile, updateProfile } from '@/api';
+import { requiredText, toFormSchema } from '@/lib/formSchema';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -37,18 +37,16 @@ const labelClass = 'pointer-events-none absolute left-5 top-2 text-[11px] font-m
 const labelEmptyClass = 'top-1/2 -translate-y-1/2 text-base';
 const isLoading = ref(true);
 
-const formSchema = toTypedSchema(z.object({
-  name: z.string().min(1, 'Nama lengkap harus diisi'),
-  nickname: z.string().min(1, 'Nama panggilan harus diisi'),
-  gender: z.enum(['m', 'f'], {
-    required_error: 'Pilih jenis kelamin',
-  }),
-  age: z.number().min(10, 'Usia minimal 10 tahun'),
-  address: z.string().min(1, 'Alamat harus diisi'),
-  occupation: z.string().min(1, 'Pekerjaan harus diisi'),
-  phone: z.string().min(1, 'Nomor HP harus diisi'),
-  email: z.string().email('Email tidak valid'),
-  motivation: z.string().min(1, 'Motivasi harus diisi'),
+const formSchema = toFormSchema(z.object({
+  name: requiredText('Nama lengkap harus diisi'),
+  nickname: requiredText('Nama panggilan harus diisi'),
+  gender: z.enum(['m', 'f'], 'Pilih jenis kelamin'),
+  age: z.number('Usia harus angka').min(10, 'Usia minimal 10 tahun'),
+  address: requiredText('Alamat harus diisi'),
+  occupation: requiredText('Pekerjaan harus diisi'),
+  phone: requiredText('Nomor HP harus diisi'),
+  email: z.email('Email tidak valid'),
+  motivation: requiredText('Motivasi harus diisi'),
 }));
 
 const { handleSubmit, resetForm } = useForm({

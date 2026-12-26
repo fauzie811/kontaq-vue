@@ -2,11 +2,11 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
 import { LoaderCircle, Send, ArrowLeft } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { forgotPassword } from '@/api';
+import { toFormSchema } from '@/lib/formSchema';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -20,9 +20,9 @@ import { Input } from '@/components/ui/input';
 const router = useRouter();
 const isLoading = ref(false);
 
-const formSchema = toTypedSchema(
+const formSchema = toFormSchema(
   z.object({
-    email: z.string().email('Email tidak valid'),
+    email: z.email('Email tidak valid'),
   })
 );
 

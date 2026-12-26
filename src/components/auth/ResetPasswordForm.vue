@@ -2,11 +2,11 @@
 import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useForm } from 'vee-validate';
-import { toTypedSchema } from '@vee-validate/zod';
 import * as z from 'zod';
 import { LoaderCircle, Eye, EyeOff, KeyRound, ArrowLeft } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { resetPassword } from '@/api';
+import { toFormSchema } from '@/lib/formSchema';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -23,12 +23,12 @@ const isLoading = ref(false);
 const showPassword = ref(false);
 const showPasswordConfirmation = ref(false);
 
-const formSchema = toTypedSchema(
+const formSchema = toFormSchema(
   z.object({
-    password: z.string().min(8, 'Password minimal 8 karakter'),
-    password_confirmation: z.string()
+    password: z.string('Password minimal 8 karakter').min(8, 'Password minimal 8 karakter'),
+    password_confirmation: z.string('Ulangi password')
   }).refine((data) => data.password === data.password_confirmation, {
-    message: 'Password tidak sama',
+    error: 'Password tidak sama',
     path: ['password_confirmation']
   })
 );
