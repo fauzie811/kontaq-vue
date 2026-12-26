@@ -15,8 +15,19 @@ _Avoid_: Tadabbur page, lesson
 **Group** (Kelompok):
 The cohort a member belongs to. Its start date determines when each quiz and evaluation is open; a member without a Group has no schedule and cannot work on either.
 
+**Window** (Jadwal):
+The period in which a member may start a quiz or evaluation. It does not cut short an Attempt already under way.
+_Avoid_: using it for how long an Attempt lasts
+
+**Attempt**:
+One member's single run at a quiz or evaluation, lasting its full duration from the moment it is opened. It ends when the member submits or time runs out.
+
+**Timed out**:
+Said of an Attempt that ended without being submitted. It is scored on its saved answers and counts as finished, but a Late Permission can replace it. The member therefore sees the score, but not the correct answers.
+_Avoid_: using it for a Window that has closed
+
 **Late Permission** (Izin Telat):
-An admin-approved exception that lets one member work on one quiz or evaluation after its scheduled window has closed, until a set deadline. It presupposes a schedule, so only a member of a Group can request one. Once granted, the member starts over with the full duration, and any attempt they had opened but not submitted is discarded.
+An admin-approved exception that lets one member start one quiz or evaluation after its Window has closed, until a set deadline. It presupposes a schedule, so only a member of a Group can request one, and not for an Attempt that is submitted or still running. Once granted, the member starts over with the full duration, and any Attempt they had opened but not submitted, including one that Timed out, is discarded.
 _Avoid_: Izin Terlambat; using it for materials or attendance
 
 **Online**:
@@ -28,6 +39,7 @@ _Avoid_: using it to mean "logged in" or "has the app open"
 - **Tadabbur** is delivered as a sequence of **Materials**
 - A **Material** has one or more related Quran verses
 - A member belongs to at most one **Group**
+- A member has at most one **Attempt** per quiz or evaluation
 - A **Late Permission** belongs to one member and covers exactly one quiz or evaluation
 
 ## Flagged ambiguities
